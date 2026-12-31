@@ -1,5 +1,6 @@
 import { ArrowUpRight, Mail } from "lucide-react";
 import Link from "next/link";
+import { AppIcon } from "@/components/ui/app-icon";
 import { Container } from "@/components/layout/container";
 import { ThemeToggle } from "@/components/ui";
 import { siteConfig } from "@/lib/config/site";
@@ -17,12 +18,13 @@ export async function SiteFooter() {
       <Container className="flex flex-col gap-10 py-12 sm:py-14">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
           <div className="flex flex-col gap-3 md:col-span-5">
-            <Link
+            <AppIcon
               href="/"
-              className="type-title-large w-fit text-on-surface transition-opacity hover:opacity-80"
-            >
-              {siteConfig.name}
-            </Link>
+              size={28}
+              showWordmark
+              className="w-fit text-on-surface transition-opacity hover:opacity-80"
+              wordmarkClassName="type-title-large"
+            />
             <p className="type-body-medium max-w-sm text-on-surface-variant">
               {siteConfig.description}
             </p>
@@ -85,7 +87,6 @@ export async function SiteFooter() {
             {year} {siteConfig.name}. Built with Next.js and Material 3
             Expressive design tokens.
           </p>
-          <ThemeToggle variant="segmented" showLabels />
         </div>
       </Container>
     </footer>
