@@ -87,14 +87,14 @@ export function AppIcon({
           alt=""
           aria-hidden="true"
           {...imageCommonProps}
-          className="brand-logo-light block h-full w-full dark:hidden"
+          className="app-icon-light block h-full w-full dark:hidden"
         />
         <Image
           src={LOGO_ASSETS.dark}
           alt=""
           aria-hidden="true"
           {...imageCommonProps}
-          className="brand-logo-dark hidden h-full w-full dark:block"
+          className="app-icon-dark hidden h-full w-full dark:block"
         />
       </span>
     ) : (

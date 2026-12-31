@@ -262,11 +262,11 @@
 
 /* No-JS / pre-hydration fallback mirroring tokens.css */
 @media (prefers-color-scheme: dark) {
-  :root:not(.light):not(.dark) .brand-logo-light {
+  :root:not(.light):not(.dark) .app-icon-light {
     display: none;
   }
 
-  :root:not(.light):not(.dark) .brand-logo-dark {
+  :root:not(.light):not(.dark) .app-icon-dark {
     display: block;
   }
 }
