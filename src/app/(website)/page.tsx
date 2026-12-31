@@ -127,7 +127,6 @@ export default async function HomePage() {
         <Reveal>
           <section className="flex flex-col gap-10">
             <SectionHeader
-              eyebrow="About"
               title="A calm space for craft and curiosity"
               description="Focused on building durable interfaces, keeping complexity restrained, and documenting lessons in plain language."
               action={{ label: "About page", href: "/about" }}
@@ -158,7 +157,6 @@ export default async function HomePage() {
         <Reveal>
           <section className="flex flex-col gap-10">
             <SectionHeader
-              eyebrow="Selected Work"
               title="Featured projects"
               description="Placeholder case studies demonstrating the project listing and detail layouts."
               action={{ label: "All projects", href: "/projects" }}
@@ -180,7 +178,6 @@ export default async function HomePage() {
         <Reveal>
           <section className="flex flex-col gap-10">
             <SectionHeader
-              eyebrow="Journal"
               title="Latest articles"
               description="Sample MDX articles covering design tokens, App Router patterns, and restrained interface motion."
               action={{ label: "All articles", href: "/blog" }}

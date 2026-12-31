@@ -124,9 +124,6 @@ export default function AboutPage() {
         <Reveal>
           <section className="flex flex-col gap-8">
             <div className="flex max-w-2xl flex-col gap-2">
-              <p className="type-label-medium uppercase tracking-wider text-primary">
-                Principles
-              </p>
               <h2 className="type-headline-large text-on-surface">
                 How I approach product and code
               </h2>
