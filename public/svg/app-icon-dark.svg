@@ -1,0 +1,6 @@
+<svg id="logo-m-dark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Personal brand geometric M logo, dark theme">
+  <g id="m-folded-ribbon-dark">
+    <path id="facet-left" d="M 16 104 V 24 H 40 L 64 64 V 96 L 40 56 V 104 Z" fill="#AAC7FF"/>
+    <path id="facet-right" d="M 112 104 V 24 H 88 L 64 64 V 96 L 88 56 V 104 Z" fill="#415F91"/>
+  </g>
+</svg>

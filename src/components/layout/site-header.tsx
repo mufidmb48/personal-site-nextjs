@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AppIcon } from "@/components/ui/app-icon";
 import { Container } from "@/components/layout/container";
 import { IconButton, ThemeToggle } from "@/components/ui";
 import { siteConfig } from "@/lib/config/site";
@@ -46,10 +47,32 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-outline-variant/70 bg-surface/85 backdrop-blur-md">
       <Container className="flex h-16 items-center justify-between gap-4">
-        <Link href="/" onClick={() => setMobileMenuOpen(false)} className="inline-flex shrink-0 items-center gap-2.5 rounded-full pr-2 text-on-surface transition-opacity hover:opacity-85">
-          <span aria-hidden="true" className="inline-flex size-8 items-center justify-center rounded-full bg-primary-container text-on-primary-container type-label-large font-semibold">P
-          </span>
-          <span className="type-title-medium font-semibold tracking-tight"> {siteConfig.name} </span>
+        <Link
+          href="/"
+          onClick={() => setMobileMenuOpen(false)}
+          className="inline-flex shrink-0 items-center rounded-full pr-2 text-on-surface transition-opacity hover:opacity-85"
+        >
+          <motion.span
+            initial="rest"
+            whileHover="hover"
+            whileTap="tap"
+            className="inline-flex items-center gap-2.5"
+          >
+            <motion.span
+              variants={{
+                rest: { scale: 1 },
+                hover: { scale: 1.07 },
+                tap: { scale: 0.94 },
+              }}
+              transition={m3Springs.press}
+              className="inline-flex shrink-0 items-center justify-center"
+            >
+              <AppIcon size={32} eager markClassName="size-7 sm:size-8" />
+            </motion.span>
+            <span className="type-title-medium font-semibold tracking-tight">
+              {siteConfig.name}
+            </span>
+          </motion.span>
         </Link>
 
         <nav

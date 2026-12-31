@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="logo-m-primary" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Personal brand geometric M logo"><metadata><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/"><rdf:Description><dc:creator>RealFaviconGenerator</dc:creator><dc:source>https://realfavicongenerator.net</dc:source></rdf:Description></rdf:RDF></metadata><g id="m-folded-ribbon">
+    <path id="facet-left" d="M 16 104 V 24 H 40 L 64 64 V 96 L 40 56 V 104 Z" fill="#415F91"></path>
+    <path id="facet-right" d="M 112 104 V 24 H 88 L 64 64 V 96 L 88 56 V 104 Z" fill="#284777"></path>
+  </g><style>@media (prefers-color-scheme: light) { :root { filter: none; } }
+@media (prefers-color-scheme: dark) { :root { filter: none; } }
+</style></svg>
