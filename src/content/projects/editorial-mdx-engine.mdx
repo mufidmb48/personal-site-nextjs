@@ -1,0 +1,13 @@
+## Overview
+
+A placeholder project describing a server-rendered MDX publishing pipeline with syntax highlighting, tables, and custom editorial callouts.
+
+## Highlights
+
+- Compiles MDX on the server using `@mdx-js/mdx` and `remark-gfm`.
+- Highlights code blocks at build/render time with Shiki dual light/dark themes.
+- Generates heading anchors and a structured Table of Contents from the raw markdown source.
+
+## Architecture notes
+
+Keeping compilation decoupled from route components allows the exact same rendering pipeline to accept local `.mdx` files today and database-stored articles later.

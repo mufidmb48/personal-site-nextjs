@@ -1,0 +1,28 @@
+/* Dual-theme Shiki syntax highlighting mapped to Material 3 surface tokens */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: transparent;
+}
+
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark);
+  background-color: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not(.dark) .shiki,
+  :root:not(.light):not(.dark) .shiki span {
+    color: var(--shiki-dark);
+    background-color: transparent;
+  }
+}
+
+.shiki {
+  overflow-x: auto;
+  font-family: var(--md-ref-typeface-mono);
+  font-size: 0.875rem;
+  line-height: 1.7;
+  tab-size: 2;
+}

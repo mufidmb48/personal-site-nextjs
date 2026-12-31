@@ -1,0 +1,48 @@
+## Why semantic tokens matter
+
+When every component reads directly from raw hex values, updating a palette or adding a dark theme turns into a fragile find-and-replace exercise. Semantic tokens solve this by naming **roles** instead of literal colors.
+
+In Material 3, containers carry explicit foreground pairs: `primary` pairs with `on-primary`, `surface-container-low` pairs with `on-surface`, and `secondary-container` pairs with `on-secondary-container`.
+
+<Callout title="Key Principle">
+  Never reference a literal color inside a component file. When every background and text token travels as a semantic pair, light and dark themes stay legible by construction.
+</Callout>
+
+## Layering surfaces without heavy shadows
+
+Elevation does not have to rely exclusively on drop shadows. In dark interfaces especially, shadows blend into the canvas. Combining subtle tonal surface shifts with restrained elevation levels keeps hierarchy crisp across both themes.
+
+| Surface Role | Typical Use | Pairing Token |
+| --- | --- | --- |
+| `surface` | Main page canvas | `on-surface` |
+| `surface-container-low` | Subtle elevated cards | `on-surface-variant` |
+| `surface-container-high` | Modals and sheets | `on-surface` |
+| `surface-container-highest` | Filled cards and inputs | `on-surface-variant` |
+
+### Bridging CSS variables to Tailwind v4
+
+Tailwind v4 reads design tokens directly from CSS using `@theme inline`, removing the need for a separate configuration file.
+
+```css
+@theme inline {
+  --color-surface: var(--md-sys-color-surface);
+  --color-surface-container-low: var(--md-sys-color-surface-container-low);
+  --color-on-surface: var(--md-sys-color-on-surface);
+  --color-primary: var(--md-sys-color-primary);
+  --color-on-primary: var(--md-sys-color-on-primary);
+}
+```
+
+## Pairing shape and typography
+
+Expressive interfaces balance soft, friendly geometry with tight editorial typography. Pill-shaped buttons feel approachable next to 16px card corners, while a deliberate type scale helps readers scan articles without fatigue.
+
+1. Reserve display sizes for page openings and key section titles.
+2. Keep body line length between 60 and 72 characters for comfortable reading.
+3. Pair font families with clear roles: one for headings and UI labels, one for long-form prose, and a monospace face for code.
+
+> Good design systems fade into the background so the writing and product decisions stay front and center.
+
+## Practical takeaways
+
+Start with the smallest set of tokens your interface genuinely needs, document the pairing rules right next to them, and test both light and dark contrast early in development.

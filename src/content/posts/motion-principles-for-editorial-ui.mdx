@@ -1,0 +1,33 @@
+## Motion should clarify, not distract
+
+Every transition should answer a simple question for the visitor: where did this element come from, what responded to my click, or what just changed state? When movement does not support hierarchy or feedback, leaving it still is usually the better choice.
+
+<Callout title="Respect Reduced Motion">
+  Always wrap interactive motion in reduced-motion configuration and include a CSS fallback for `prefers-reduced-motion: reduce`. Users who disable animation should receive crisp instant state changes.
+</Callout>
+
+## Spring physics over linear easing
+
+Natural springs respond smoothly when interrupted mid-animation and avoid the robotic feel of linear keyframes. Grouping transitions into a few shared presets keeps an entire site cohesive.
+
+```typescript
+export const m3Springs = {
+  spatial: { type: "spring", stiffness: 380, damping: 28, mass: 0.9 },
+  effects: { type: "spring", stiffness: 460, damping: 36, mass: 0.8 },
+  press: { type: "spring", stiffness: 520, damping: 30, mass: 0.6 },
+} as const;
+```
+
+### Matching spring personality to intent
+
+| Preset | Purpose | Characteristics |
+| --- | --- | --- |
+| `spatial` | Active tab pills and indicators | Gentle settle with slight responsiveness |
+| `effects` | Opacity, color, and elevation | Crisp, minimal overshoot |
+| `press` | Buttons and interactive chips | Quick tactile confirmation |
+
+## Animating layout shifts responsibly
+
+Keep scroll reveals subtle and brief so content never feels gated behind slow fades. Favor `transform` and `opacity` properties, and avoid animating large blocks of text simultaneously while readers are trying to scan a page.
+
+> Restraint turns animation from decoration into craft.

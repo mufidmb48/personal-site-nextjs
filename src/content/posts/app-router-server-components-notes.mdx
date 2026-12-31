@@ -1,0 +1,45 @@
+## Defaulting to Server Components
+
+Shipping less client JavaScript improves initial paint, keeps long-form pages snappy on mobile hardware, and simplifies data loading. A practical mental model is to keep layouts, articles, and content grids on the server, adding `"use client"` strictly at the interactive leaves.
+
+### Where client boundaries belong
+
+- Stateful theme toggles and segmented controls.
+- Search inputs, filter chips, and interactive tag lists.
+- Modal dialogs requiring focus trapping and keyboard handlers.
+- Motion components driven by hover, tap, or shared layout transitions.
+
+<Callout title="Keep Providers Thin">
+  Wrapping a Server Component layout with a small client provider keeps sibling routes and static markup rendered on the server while sharing theme and motion configuration everywhere.
+</Callout>
+
+## Separating content from presentation
+
+Whether content lives in local MDX files today or a PostgreSQL database tomorrow, UI components should only ever receive typed domain objects.
+
+```typescript
+export interface ArticleSummary {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  coverImage: string;
+  publishedAt: string | null;
+}
+
+export async function getPublishedPosts(): Promise<ArticleSummary[]> {
+  // Swap implementation from local files to Supabase without touching pages.
+  return [];
+}
+```
+
+## Static prerendering and dynamic islands
+
+With Partial Prerendering and Cache Components, static shells can load immediately while personalized or uncached segments stream inside `<Suspense>` boundaries. Designing clear module boundaries now avoids painful rewrites when authentication and live content arrive.
+
+### Checklist for resilient routes
+
+1. Validate dynamic route parameters and call `notFound()` for unknown slugs.
+2. Generate metadata dynamically using the same data helper as the page body.
+3. Provide explicit empty states when filters return zero items.
+4. Prefer deterministic placeholder imagery until uploaded assets are wired in.
