@@ -2,7 +2,6 @@ import { ArrowUpRight, Mail } from "lucide-react";
 import Link from "next/link";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Container } from "@/components/layout/container";
-import { ThemeToggle } from "@/components/ui";
 import { siteConfig } from "@/lib/config/site";
 
 async function getCurrentYear(): Promise<number> {
