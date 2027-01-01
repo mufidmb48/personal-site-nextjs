@@ -20,6 +20,9 @@ import type { ProjectLink } from "@/types/content";
 
 export async function generateStaticParams() {
   const slugs = await getProjectSlugs();
+  if (slugs.length === 0) {
+    return [{ slug: "__placeholder__" }];
+  }
   return slugs.map((slug) => ({ slug }));
 }
 

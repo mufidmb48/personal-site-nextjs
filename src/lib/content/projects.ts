@@ -1,13 +1,16 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { resolveMediaUrl } from "@/lib/supabase/media";
+import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { getProjectCoverPlaceholder } from "@/lib/utils/media";
-import type { Project } from "@/types/content";
+import type { Project, ProjectLink } from "@/types/content";
 
 const PROJECTS_DIR = path.join(process.cwd(), "src", "content", "projects");
 
 type ProjectMetadata = Omit<Project, "content">;
 
-const PROJECT_METADATA: ProjectMetadata[] = [
+const FALLBACK_PROJECT_METADATA: ProjectMetadata[] = [
   {
     id: "project-01",
     title: "Material Token Studio",
@@ -84,49 +87,177 @@ const PROJECT_METADATA: ProjectMetadata[] = [
   },
 ];
 
-async function readProjectContent(slug: string): Promise<string> {
+interface ProjectQueryRow {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  content: string;
+  technologies: string[] | null;
+  links: ProjectLink[] | null;
+  featured: boolean;
+  year: string | null;
+  status: "draft" | "published" | "archived";
+  created_at: string;
+  updated_at: string;
+  cover_media: {
+    file_path: string;
+  } | null;
+}
+
+const PROJECT_SELECT = `
+  id,
+  title,
+  slug,
+  description,
+  content,
+  technologies,
+  links,
+  featured,
+  year,
+  status,
+  created_at,
+  updated_at,
+  cover_media:media (
+    file_path
+  )
+`;
+
+function mapProjectRow(row: ProjectQueryRow): Project {
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    description: row.description,
+    content: row.content,
+    coverImage: resolveMediaUrl(
+      row.cover_media?.file_path,
+      getProjectCoverPlaceholder(row.slug),
+    ),
+    technologies: Array.isArray(row.technologies) ? row.technologies : [],
+    links: Array.isArray(row.links) ? row.links : [],
+    featured: row.featured,
+    year: row.year ?? undefined,
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+async function readFallbackProjectContent(slug: string): Promise<string> {
   "use cache";
   const filePath = path.join(PROJECTS_DIR, `${slug}.mdx`);
   return readFile(filePath, "utf8");
 }
 
 export async function getAllProjects(): Promise<Project[]> {
-  const visible = PROJECT_METADATA.filter(
-    (project) => project.status !== "draft",
-  );
-  const projects = await Promise.all(
-    visible.map(async (meta) => ({
-      ...meta,
-      content: await readProjectContent(meta.slug),
-    })),
-  );
-  return projects.sort(
-    (a, b) =>
-      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-  );
+  "use cache";
+  if (!isSupabaseConfigured()) {
+    const visible = FALLBACK_PROJECT_METADATA.filter(
+      (project) => project.status !== "draft",
+    );
+    const projects = await Promise.all(
+      visible.map(async (meta) => ({
+        ...meta,
+        content: await readFallbackProjectContent(meta.slug),
+      })),
+    );
+    return projects.sort(
+      (a, b) =>
+        new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+    );
+  }
+
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .select(PROJECT_SELECT)
+    .in("status", ["published", "archived"])
+    .order("updated_at", { ascending: false });
+
+  if (error) {
+    console.error("Failed to fetch projects from Supabase:", error);
+    return [];
+  }
+
+  return ((data ?? []) as unknown as ProjectQueryRow[]).map(mapProjectRow);
 }
 
 export async function getFeaturedProjects(limit = 3): Promise<Project[]> {
-  const projects = await getAllProjects();
-  return projects
-    .filter((project) => project.featured && project.status === "published")
-    .slice(0, limit);
+  "use cache";
+  if (!isSupabaseConfigured()) {
+    const projects = await getAllProjects();
+    return projects
+      .filter((project) => project.featured && project.status === "published")
+      .slice(0, limit);
+  }
+
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .select(PROJECT_SELECT)
+    .eq("status", "published")
+    .eq("featured", true)
+    .order("updated_at", { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    console.error("Failed to fetch featured projects from Supabase:", error);
+    return [];
+  }
+
+  return ((data ?? []) as unknown as ProjectQueryRow[]).map(mapProjectRow);
 }
 
 export async function getProjectBySlug(slug: string): Promise<Project | null> {
-  const meta = PROJECT_METADATA.find(
-    (project) => project.slug === slug && project.status !== "draft",
-  );
-  if (!meta) return null;
+  "use cache";
+  if (!isSupabaseConfigured()) {
+    const meta = FALLBACK_PROJECT_METADATA.find(
+      (project) => project.slug === slug && project.status !== "draft",
+    );
+    if (!meta) return null;
 
-  return {
-    ...meta,
-    content: await readProjectContent(meta.slug),
-  };
+    return {
+      ...meta,
+      content: await readFallbackProjectContent(meta.slug),
+    };
+  }
+
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .select(PROJECT_SELECT)
+    .eq("slug", slug)
+    .in("status", ["published", "archived"])
+    .maybeSingle();
+
+  if (error) {
+    console.error(`Failed to fetch project "${slug}" from Supabase:`, error);
+    return null;
+  }
+
+  if (!data) return null;
+  return mapProjectRow(data as unknown as ProjectQueryRow);
 }
 
 export async function getProjectSlugs(): Promise<string[]> {
-  return PROJECT_METADATA.filter((project) => project.status !== "draft").map(
-    (project) => project.slug,
-  );
+  "use cache";
+  if (!isSupabaseConfigured()) {
+    return FALLBACK_PROJECT_METADATA.filter(
+      (project) => project.status !== "draft",
+    ).map((project) => project.slug);
+  }
+
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .select("slug")
+    .in("status", ["published", "archived"]);
+
+  if (error) {
+    console.error("Failed to fetch project slugs from Supabase:", error);
+    return [];
+  }
+
+  return (data ?? []).map((row) => row.slug);
 }

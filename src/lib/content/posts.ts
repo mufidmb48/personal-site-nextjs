@@ -1,11 +1,14 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { resolveMediaUrl } from "@/lib/supabase/media";
+import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { getBlogCoverPlaceholder } from "@/lib/utils/media";
 import type { Category, Post, Tag } from "@/types/content";
 
 const POSTS_DIR = path.join(process.cwd(), "src", "content", "posts");
 
-const CATEGORIES: Record<string, Category> = {
+const FALLBACK_CATEGORIES: Record<string, Category> = {
   designSystems: {
     id: "cat-design-systems",
     name: "Design Systems",
@@ -26,7 +29,7 @@ const CATEGORIES: Record<string, Category> = {
   },
 };
 
-const TAGS: Record<string, Tag> = {
+const FALLBACK_TAGS: Record<string, Tag> = {
   material3: {
     id: "tag-material-3",
     name: "Material 3",
@@ -85,7 +88,7 @@ const TAGS: Record<string, Tag> = {
 
 type PostMetadata = Omit<Post, "content">;
 
-const POST_METADATA: PostMetadata[] = [
+const FALLBACK_POST_METADATA: PostMetadata[] = [
   {
     id: "post-01",
     title: "Designing with Material 3 Semantic Tokens",
@@ -97,8 +100,12 @@ const POST_METADATA: PostMetadata[] = [
     publishedAt: "2026-11-18T00:00:00Z",
     createdAt: "2026-11-15T00:00:00Z",
     updatedAt: "2026-11-18T00:00:00Z",
-    category: CATEGORIES.designSystems,
-    tags: [TAGS.material3, TAGS.css, TAGS.tokens],
+    category: FALLBACK_CATEGORIES.designSystems,
+    tags: [
+      FALLBACK_TAGS.material3,
+      FALLBACK_TAGS.css,
+      FALLBACK_TAGS.tokens,
+    ],
   },
   {
     id: "post-02",
@@ -111,8 +118,12 @@ const POST_METADATA: PostMetadata[] = [
     publishedAt: "2026-10-29T00:00:00Z",
     createdAt: "2026-10-26T00:00:00Z",
     updatedAt: "2026-10-29T00:00:00Z",
-    category: CATEGORIES.engineering,
-    tags: [TAGS.nextjs, TAGS.react, TAGS.architecture],
+    category: FALLBACK_CATEGORIES.engineering,
+    tags: [
+      FALLBACK_TAGS.nextjs,
+      FALLBACK_TAGS.react,
+      FALLBACK_TAGS.architecture,
+    ],
   },
   {
     id: "post-03",
@@ -125,12 +136,113 @@ const POST_METADATA: PostMetadata[] = [
     publishedAt: "2026-10-08T00:00:00Z",
     createdAt: "2026-10-05T00:00:00Z",
     updatedAt: "2026-10-08T00:00:00Z",
-    category: CATEGORIES.interaction,
-    tags: [TAGS.motion, TAGS.accessibility, TAGS.ux],
+    category: FALLBACK_CATEGORIES.interaction,
+    tags: [
+      FALLBACK_TAGS.motion,
+      FALLBACK_TAGS.accessibility,
+      FALLBACK_TAGS.ux,
+    ],
   },
 ];
 
-async function readPostContent(slug: string): Promise<string> {
+interface PostQueryRow {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content?: string;
+  status: "draft" | "published";
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+    created_at: string;
+  } | null;
+  cover_media: {
+    file_path: string;
+  } | null;
+  post_tags: Array<{
+    tag: {
+      id: string;
+      name: string;
+      slug: string;
+      created_at: string;
+    } | null;
+  }> | null;
+}
+
+const POST_SELECT = `
+  id,
+  title,
+  slug,
+  excerpt,
+  content,
+  status,
+  published_at,
+  created_at,
+  updated_at,
+  category:categories (
+    id,
+    name,
+    slug,
+    created_at
+  ),
+  cover_media:media (
+    file_path
+  ),
+  post_tags (
+    tag:tags (
+      id,
+      name,
+      slug,
+      created_at
+    )
+  )
+`;
+
+function mapPostRow(row: PostQueryRow): Post {
+  const tags: Tag[] = (row.post_tags ?? [])
+    .map((entry) => entry.tag)
+    .filter((tag): tag is NonNullable<typeof tag> => tag !== null)
+    .map((tag) => ({
+      id: tag.id,
+      name: tag.name,
+      slug: tag.slug,
+      createdAt: tag.created_at,
+    }));
+
+  const category: Category | null = row.category
+    ? {
+        id: row.category.id,
+        name: row.category.name,
+        slug: row.category.slug,
+        createdAt: row.category.created_at,
+      }
+    : null;
+
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    excerpt: row.excerpt,
+    content: row.content ?? "",
+    coverImage: resolveMediaUrl(
+      row.cover_media?.file_path,
+      getBlogCoverPlaceholder(row.slug),
+    ),
+    status: row.status,
+    publishedAt: row.published_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    category,
+    tags,
+  };
+}
+
+async function readFallbackPostContent(slug: string): Promise<string> {
   "use cache";
   const filePath = path.join(POSTS_DIR, `${slug}.mdx`);
   return readFile(filePath, "utf8");
@@ -145,45 +257,157 @@ function sortByPublishedDate(posts: Post[]): Post[] {
 }
 
 export async function getPublishedPosts(): Promise<Post[]> {
-  const publishedMeta = POST_METADATA.filter(
-    (post) => post.status === "published",
-  );
-  const posts = await Promise.all(
-    publishedMeta.map(async (meta) => ({
-      ...meta,
-      content: await readPostContent(meta.slug),
-    })),
-  );
-  return sortByPublishedDate(posts);
+  "use cache";
+  if (!isSupabaseConfigured()) {
+    const publishedMeta = FALLBACK_POST_METADATA.filter(
+      (post) => post.status === "published",
+    );
+    const posts = await Promise.all(
+      publishedMeta.map(async (meta) => ({
+        ...meta,
+        content: await readFallbackPostContent(meta.slug),
+      })),
+    );
+    return sortByPublishedDate(posts);
+  }
+
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("posts")
+    .select(POST_SELECT)
+    .eq("status", "published")
+    .order("published_at", { ascending: false, nullsFirst: false });
+
+  if (error) {
+    console.error("Failed to fetch published posts from Supabase:", error);
+    return [];
+  }
+
+  return ((data ?? []) as unknown as PostQueryRow[]).map(mapPostRow);
 }
 
 export async function getLatestPosts(limit = 3): Promise<Post[]> {
-  const posts = await getPublishedPosts();
-  return posts.slice(0, limit);
+  "use cache";
+  if (!isSupabaseConfigured()) {
+    const posts = await getPublishedPosts();
+    return posts.slice(0, limit);
+  }
+
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("posts")
+    .select(POST_SELECT)
+    .eq("status", "published")
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .limit(limit);
+
+  if (error) {
+    console.error("Failed to fetch latest posts from Supabase:", error);
+    return [];
+  }
+
+  return ((data ?? []) as unknown as PostQueryRow[]).map(mapPostRow);
 }
 
 export async function getPostBySlug(slug: string): Promise<Post | null> {
-  const meta = POST_METADATA.find(
-    (post) => post.slug === slug && post.status === "published",
-  );
-  if (!meta) return null;
+  "use cache";
+  if (!isSupabaseConfigured()) {
+    const meta = FALLBACK_POST_METADATA.find(
+      (post) => post.slug === slug && post.status === "published",
+    );
+    if (!meta) return null;
 
-  return {
-    ...meta,
-    content: await readPostContent(meta.slug),
-  };
+    return {
+      ...meta,
+      content: await readFallbackPostContent(meta.slug),
+    };
+  }
+
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("posts")
+    .select(POST_SELECT)
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+
+  if (error) {
+    console.error(`Failed to fetch post "${slug}" from Supabase:`, error);
+    return null;
+  }
+
+  if (!data) return null;
+  return mapPostRow(data as unknown as PostQueryRow);
 }
 
 export async function getPostSlugs(): Promise<string[]> {
-  return POST_METADATA.filter((post) => post.status === "published").map(
-    (post) => post.slug,
-  );
+  "use cache";
+  if (!isSupabaseConfigured()) {
+    return FALLBACK_POST_METADATA.filter(
+      (post) => post.status === "published",
+    ).map((post) => post.slug);
+  }
+
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("posts")
+    .select("slug")
+    .eq("status", "published");
+
+  if (error) {
+    console.error("Failed to fetch post slugs from Supabase:", error);
+    return [];
+  }
+
+  return (data ?? []).map((row) => row.slug);
 }
 
-export function getAllCategories(): Category[] {
-  return Object.values(CATEGORIES);
+export async function getAllCategories(): Promise<Category[]> {
+  "use cache";
+  if (!isSupabaseConfigured()) {
+    return Object.values(FALLBACK_CATEGORIES);
+  }
+
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, name, slug, created_at")
+    .order("name", { ascending: true });
+
+  if (error) {
+    console.error("Failed to fetch categories from Supabase:", error);
+    return [];
+  }
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    createdAt: row.created_at,
+  }));
 }
 
-export function getAllTags(): Tag[] {
-  return Object.values(TAGS);
+export async function getAllTags(): Promise<Tag[]> {
+  "use cache";
+  if (!isSupabaseConfigured()) {
+    return Object.values(FALLBACK_TAGS);
+  }
+
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("tags")
+    .select("id, name, slug, created_at")
+    .order("name", { ascending: true });
+
+  if (error) {
+    console.error("Failed to fetch tags from Supabase:", error);
+    return [];
+  }
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    createdAt: row.created_at,
+  }));
 }

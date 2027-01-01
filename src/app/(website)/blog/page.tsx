@@ -22,9 +22,11 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogPage() {
-  const posts = await getPublishedPosts();
-  const categories = getAllCategories();
-  const tags = getAllTags();
+  const [posts, categories, tags] = await Promise.all([
+    getPublishedPosts(),
+    getAllCategories(),
+    getAllTags(),
+  ]);
 
   return (
     <Container className="flex flex-col gap-10 py-12 sm:py-16">

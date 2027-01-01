@@ -22,6 +22,9 @@ import {
 
 export async function generateStaticParams() {
   const slugs = await getPostSlugs();
+  if (slugs.length === 0) {
+    return [{ slug: "__placeholder__" }];
+  }
   return slugs.map((slug) => ({ slug }));
 }
 
